@@ -34,7 +34,7 @@ jobs:
       - name: Build tools and libraries
         run: |
           pacman -S --noconfirm --needed rust cmake clang pkgconf gtk3 libxkbcommon \
-            wayland mesa libxcb hicolor-icon-theme ca-certificates python shadow
+            libxkbcommon-x11 wayland mesa libxcb hicolor-icon-theme ca-certificates python shadow
 
       # makepkg refuses root: a user builds it, and the package lands in the PKGBUILD's folder.
       # The checkout is the user's too (git refuses root's "dubious ownership" of it), so the
