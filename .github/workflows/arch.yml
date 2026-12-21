@@ -40,9 +40,15 @@ jobs:
 
       # makepkg refuses root: a user builds it, and the package lands in the PKGBUILD's folder.
       # The checkout is the user's too (git refuses root's "dubious ownership" of it), so the
-      # source tarball is made as that user.
+      # source tarball is made as that user. A tag from before the Arch recipe (an upstream one)
+      # gets main's, the recipe being newer than what it packages.
       - name: The package
         run: |
+          if [ ! -f tools/installer/arch/PKGBUILD ]; then
+            mkdir -p tools/installer/arch
+            git fetch --depth 1 origin main
+            git show FETCH_HEAD:tools/installer/arch/PKGBUILD > tools/installer/arch/PKGBUILD
+          fi
           v=$(python3 tools/release/version.py get)
           sed -i "s/^pkgver=.*/pkgver=$v/" tools/installer/arch/PKGBUILD
           useradd -m builder
