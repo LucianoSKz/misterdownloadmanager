@@ -33,8 +33,10 @@ optdepends=('xdg-utils: opening links and folders with the system')
 # name beside this file, and makepkg uses the local file (SKIP: it is not the release's).
 source=("$pkgname-$pkgver.tar.gz::https://github.com/anefzaoui/misterdownloadmanager/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
-# No debug info (-C debuginfo=2): the programs are stripped.
-options=('!debug')
+# No debug info (-C debuginfo=2): the programs are stripped. No LTO: makepkg.conf's `lto` option
+# builds the C libraries (AWS-LC, BoringSSL) with -flto, and the link of the Rust programs then
+# misses their symbols (aws_lc_*_EVP_* undefined).
+options=('!debug' '!lto')
 
 build() {
   cd "$pkgname-$pkgver"
