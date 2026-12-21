@@ -1,0 +1,54 @@
+# The Arch Linux package (tools/installer/arch/PKGBUILD), built in Arch's own container from this
+# checkout: on a pushed tag v*, and by hand (Actions -> Arch package -> Run workflow). The package
+# (.pkg.tar.zst) is the run's artifact; nothing is published.
+name: Arch package
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    # A cold release build of the workspace: a hung runner is cut off instead of GitHub's 6 hours.
+    timeout-minutes: 240
+    steps:
+      # The steps run in the container: the actions are JavaScript, run by its node, and git
+      # checks out.
+      - name: Node and git for the actions
+        run: pacman -Syu --noconfirm --needed nodejs git
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Build tools and libraries
+        run: |
+          pacman -S --noconfirm --needed rust cmake clang pkgconf gtk3 libxkbcommon \
+            wayland mesa libxcb hicolor-icon-theme ca-certificates shadow
+
+      # makepkg refuses root: a user builds it, and the package lands in the PKGBUILD's folder.
+      - name: The package
+        run: |
+          v=$(python3 tools/release/version.py get)
+          sed -i "s/^pkgver=.*/pkgver=$v/" tools/installer/arch/PKGBUILD
+          git archive --format=tar.gz --prefix="misterdownloadmanager-$v/" \
+            -o "tools/installer/arch/misterdownloadmanager-$v.tar.gz" HEAD
+          useradd -m builder
+          chown -R builder: "$GITHUB_WORKSPACE"
+          su - builder -c "cd '$GITHUB_WORKSPACE/tools/installer/arch' && makepkg --noconfirm"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arch-package
+          path: tools/installer/arch/*.pkg.tar.zst
+          if-no-files-found: error

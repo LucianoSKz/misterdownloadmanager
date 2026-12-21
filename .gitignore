@@ -26,3 +26,9 @@ node_modules/
 /k/
 # A signature of the ffmpeg list made by hand (tools/release/ffmpeg_list.py sign): a release file.
 /tools/release/ffmpeg-builds.txt.sig
+# Arch packaging's build output (tools/installer/arch): makepkg's folders and package, and the
+# source tarball the workflow writes from the checkout.
+/tools/installer/arch/src/
+/tools/installer/arch/pkg/
+/tools/installer/arch/*.tar.gz
+/tools/installer/arch/*.pkg.tar.zst
