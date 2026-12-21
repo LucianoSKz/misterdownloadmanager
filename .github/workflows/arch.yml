@@ -21,6 +21,8 @@ jobs:
       image: archlinux:base-devel
     # A cold release build of the workspace: a hung runner is cut off instead of GitHub's 6 hours.
     timeout-minutes: 240
+    permissions:
+      contents: write # the release, on a pushed tag
     steps:
       # The steps run in the container: the actions are JavaScript, run by its node, and git
       # checks out.
@@ -55,3 +57,27 @@ jobs:
           name: arch-package
           path: tools/installer/arch/*.pkg.tar.zst
           if-no-files-found: error
+
+      # On a pushed tag: the same package in this repository's release of the tag (created if it
+      # is not there yet).
+      - name: The release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pacman -S --noconfirm --needed github-cli
+          tag="$GITHUB_REF_NAME"
+          pkg=$(ls tools/installer/arch/*.pkg.tar.zst)
+          sum=$(sha256sum "$pkg" | cut -d' ' -f1)
+          notes="Arch Linux x86_64 package, built from source at $tag:
+
+          - $(basename "$pkg")
+          - SHA-256: $sum
+
+          Install with: sudo pacman -U $(basename "$pkg")"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$pkg" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$tag" "$pkg" --repo "$GITHUB_REPOSITORY" \
+              --title "Arch Linux package $tag" --notes "$notes" --latest
+          fi
