@@ -34,18 +34,21 @@ jobs:
       - name: Build tools and libraries
         run: |
           pacman -S --noconfirm --needed rust cmake clang pkgconf gtk3 libxkbcommon \
-            wayland mesa libxcb hicolor-icon-theme ca-certificates shadow
+            wayland mesa libxcb hicolor-icon-theme ca-certificates python shadow
 
       # makepkg refuses root: a user builds it, and the package lands in the PKGBUILD's folder.
+      # The checkout is the user's too (git refuses root's "dubious ownership" of it), so the
+      # source tarball is made as that user.
       - name: The package
         run: |
           v=$(python3 tools/release/version.py get)
           sed -i "s/^pkgver=.*/pkgver=$v/" tools/installer/arch/PKGBUILD
-          git archive --format=tar.gz --prefix="misterdownloadmanager-$v/" \
-            -o "tools/installer/arch/misterdownloadmanager-$v.tar.gz" HEAD
           useradd -m builder
           chown -R builder: "$GITHUB_WORKSPACE"
-          su - builder -c "cd '$GITHUB_WORKSPACE/tools/installer/arch' && makepkg --noconfirm"
+          su - builder -c "cd '$GITHUB_WORKSPACE' \
+            && git archive --format=tar.gz --prefix='misterdownloadmanager-$v/' \
+                 -o 'tools/installer/arch/misterdownloadmanager-$v.tar.gz' HEAD \
+            && cd tools/installer/arch && makepkg --noconfirm"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
