@@ -100,6 +100,7 @@ jobs:
           Install with: sudo pacman -U $(basename "$pkg")"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" "$pkg" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes "$notes"
           elif gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
             gh release create "$tag" "$pkg" --repo "$GITHUB_REPOSITORY" \
               --title "Arch Linux package $tag" --notes "$notes"
